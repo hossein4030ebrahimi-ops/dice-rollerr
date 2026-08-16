@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DICE">
+<title>DICE 🎲</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 50% 30%, #333 0%, #111 45%, #050505 100%);
+    color: white;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+    overflow: hidden;
+    user-select: none;
+    touch-action: manipulation;
+}
+
+.app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+}
+
+.title {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: 9px;
+    margin-bottom: 45px;
+}
+
+.dice-area {
+    display: flex;
+    gap: 25px;
+    perspective: 900px;
+}
+
+.die {
+    width: 135px;
+    height: 135px;
+    background: linear-gradient(145deg, #ffffff, #cfcfcf);
+    border-radius: 25px;
+    position: relative;
+    box-shadow:
+        10px 14px 25px rgba(0,0,0,.65),
+        inset 2px 2px 5px rgba(255,255,255,.9),
+        inset -3px -3px 7px rgba(0,0,0,.15);
+
+    transform-style: preserve-3d;
+}
+
+.die.rolling {
+    animation: roll .85s cubic-bezier(.2,.7,.2,1);
+}
+
+@keyframes roll {
+    0% {
+        transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+    }
+
+    25% {
+        transform: rotateX(220deg) rotateY(180deg) rotateZ(90deg) scale(.9);
+    }
+
+    50% {
+        transform: rotateX(430deg) rotateY(390deg) rotateZ(180deg) scale(1.05);
+    }
+
+    75% {
+        transform: rotateX(650deg) rotateY(620deg) rotateZ(270deg) scale(.96);
+    }
+
+    100% {
+        transform: rotateX(720deg) rotateY(720deg) rotateZ(360deg) scale(1);
+    }
+}
+
+.face {
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+.pip {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: radial-gradient(circle at 35% 30%, #444, #050505 70%);
+    border-radius: 50%;
+    box-shadow:
+        inset 2px 2px 3px rgba(255,255,255,.15),
+        1px 2px 3px rgba(0,0,0,.4);
+    transform: translate(-50%, -50%);
+}
+
+.p1 { left: 25%; top: 25%; }
+.p2 { left: 75%; top: 25%; }
+.p3 { left: 25%; top: 50%; }
+.p4 { left: 50%; top: 50%; }
+.p5 { left: 75%; top: 50%; }
+.p6 { left: 25%; top: 75%; }
+.p7 { left: 75%; top: 75%; }
+
+.result {
+    margin-top: 45px;
+    text-align: center;
+}
+
+.numbers {
+    font-size: 24px;
+    font-weight: 700;
+    opacity: .7;
+}
+
+.total {
+    font-size: 70px;
+    font-weight: 900;
+    line-height: 1;
+    margin-top: 8px;
+    text-shadow: 0 5px 20px rgba(255,255,255,.15);
+}
+
+.hint {
+    margin-top: 45px;
+    font-size: 16px;
+    opacity: .5;
+}
+
+@media (max-width: 380px) {
+    .die {
+        width: 120px;
+        height: 120px;
+    }
+
+    .dice-area {
+        gap: 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app" id="app">
+
+    <div class="title">DICE</div>
+
+    <div class="dice-area">
+
+        <div class="die" id="die1">
+            <div class="face" id="face1"></div>
+        </div>
+
+        <div class="die" id="die2">
+            <div class="face" id="face2"></div>
+        </div>
+
+    </div>
+
+    <div class="result">
+        <div class="numbers" id="numbers">1 + 1</div>
+        <div class="total" id="total">2</div>
+    </div>
+
+    <div class="hint" id="hint">
+        برای پرتاب، صفحه را لمس کن
+    </div>
+
+</div>
+
+<script>
+
+let rolling = false;
+
+let die1 = 1;
+let die2 = 1;
+
+const faces = {
+    1: ["p4"],
+    2: ["p1","p7"],
+    3: ["p1","p4","p7"],
+    4: ["p1","p2","p6","p7"],
+    5: ["p1","p2","p4","p6","p7"],
+    6: ["p1","p2","p3","p5","p6","p7"]
+};
+
+function drawDie(id, value) {
+
+    const face = document.getElementById(id);
+
+    face.innerHTML = "";
+
+    faces[value].forEach(className => {
+
+        const pip = document.createElement("div");
+
+        pip.className = "pip " + className;
+
+        face.appendChild(pip);
+
+    });
+}
+
+function updateResult() {
+
+    document.getElementById("numbers").textContent =
+        die1 + " + " + die2;
+
+    document.getElementById("total").textContent =
+        die1 + die2;
+}
+
+function randomDice() {
+
+    die1 = Math.floor(Math.random() * 6) + 1;
+    die2 = Math.floor(Math.random() * 6) + 1;
+
+    drawDie("face1", die1);
+    drawDie("face2", die2);
+
+    updateResult();
+}
+
+function rollDice() {
+
+    if (rolling) return;
+
+    rolling = true;
+
+    const d1 = document.getElementById("die1");
+    const d2 = document.getElementById("die2");
+
+    d1.classList.remove("rolling");
+    d2.classList.remove("rolling");
+
+    void d1.offsetWidth;
+    void d2.offsetWidth;
+
+    d1.classList.add("rolling");
+    d2.classList.add("rolling");
+
+    document.getElementById("hint").textContent =
+        "در حال چرخش…";
+
+    // چند تغییر عدد هنگام چرخش
+    let changes = 0;
+
+    const interval = setInterval(() => {
+
+        randomDice();
+
+        changes++;
+
+        if (changes >= 5) {
+
+            clearInterval(interval);
+
+            setTimeout(() => {
+
+                d1.classList.remove("rolling");
+                d2.classList.remove("rolling");
+
+                document.getElementById("hint").textContent =
+                    "برای پرتاب دوباره لمس کن";
+
+                rolling = false;
+
+            }, 250);
+        }
+
+    }, 150);
+
+    // لرزش آیفون
+    if (navigator.vibrate) {
+        navigator.vibrate([
+            40, 70, 40, 70, 80
+        ]);
+    }
+}
+
+document.getElementById("app")
+    .addEventListener("click", rollDice);
+
+document.getElementById("app")
+    .addEventListener("touchstart", function(e) {
+
+        e.preventDefault();
+
+        rollDice();
+
+    }, {passive:false});
+
+drawDie("face1", 1);
+drawDie("face2", 1);
+updateResult();
+
+</script>
+
+</body>
+</html>
